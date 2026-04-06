@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>سیستم مدیریت رستوران احمدی - آنلاین</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Vazirmatn', 'Segoe UI', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f8f9fc 0%, #f0f2f5 100%);
+            min-height: 100vh;
+            padding: 30px 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(45deg, #b8860b, #d4af37);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .header p {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            border: none;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.1);
+        }
+        .btn-primary { background: #2c7da0; color: white; }
+        .btn-primary:hover { background: #1f5e7a; transform: translateY(-2px); }
+        .btn-secondary { background: #e9c46a; color: #2d3e50; }
+        .btn-secondary:hover { background: #e0b341; transform: translateY(-2px); }
+        .btn-success { background: #2a9d8f; color: white; }
+        .btn-success:hover { background: #21867a; }
+        .search-bar {
+            background: white;
+            border-radius: 60px;
+            padding: 8px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .search-bar input {
+            flex: 1;
+            border: none;
+            padding: 10px 5px;
+            font-size: 0.95rem;
+            outline: none;
+            background: transparent;
+        }
+        .summary-cards {
+            background: white;
+            border-radius: 28px;
+            padding: 18px 22px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08);
+        }
+        .summary-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #2c3e50;
+            border-right: 5px solid #d4af37;
+            padding-right: 12px;
+            margin-bottom: 18px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+        .stat-item {
+            background: #fef9e6;
+            border-radius: 20px;
+            padding: 12px 15px;
+            text-align: center;
+        }
+        .stat-label { font-size: 0.75rem; font-weight: 600; color: #b57c1c; }
+        .stat-value { font-size: 1.3rem; font-weight: 800; color: #2d3748; margin-top: 5px; }
+        .customers-section {
+            background: white;
+            border-radius: 28px;
+            padding: 18px 20px;
+            box-shadow: 0 10px 25px -8px rgba(0,0,0,0.05);
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            gap: 10px;
+        }
+        .section-header h3 {
+            font-size: 1.1rem;
+            color: #2c3e50;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #2c7da0;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            overflow-y: visible;
+            -webkit-overflow-scrolling: touch;
+            margin: 0 -5px;
+            padding: 0 5px;
+        }
+        .customers-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+            min-width: 750px;
+            table-layout: fixed;
+        }
+        .customers-table th {
+            background: #f7f3e9;
+            padding: 12px 8px;
+            font-weight: 700;
+            color: #4a5b6e;
+            border-bottom: 2px solid #e2dccd;
+            text-align: center;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        .customers-table td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #ece6db;
+            vertical-align: middle;
+            text-align: center;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        .customers-table th:nth-child(1) { width: 18%; min-width: 130px; }
+        .customers-table th:nth-child(2) { width: 12%; min-width: 95px; }
+        .customers-table th:nth-child(3) { width: 15%; min-width: 110px; }
+        .customers-table th:nth-child(4) { width: 8%; min-width: 65px; }
+        .customers-table th:nth-child(5) { width: 12%; min-width: 90px; }
+        .customers-table th:nth-child(6) { width: 10%; min-width: 85px; }
+        .customers-table th:nth-child(7) { width: 10%; min-width: 85px; }
+        .customers-table th:nth-child(8) { width: 15%; min-width: 100px; }
+        
+        .customer-name-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .customer-date {
+            font-size: 0.7rem;
+            color: #a67c2e;
+            font-weight: normal;
+        }
+        .customer-row { transition: 0.1s; cursor: pointer; }
+        .customer-row:hover { background: #fff7e8; }
+        .badge-active { 
+            background: #d4edda; 
+            color: #155724; 
+            padding: 4px 12px; 
+            border-radius: 30px; 
+            font-size: 0.8rem; 
+            font-weight: bold; 
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .action-icons i {
+            font-size: 1.2rem;
+            margin: 0 6px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .action-icons i.fa-edit { color: #2a9d8f; }
+        .action-icons i.fa-trash-alt { color: #e76f51; }
+        .action-icons i:hover {
+            transform: scale(1.15);
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-top: 25px;
+            padding: 15px 0 5px;
+            border-top: 1px solid #ece6db;
+        }
+        .pagination button {
+            background: #f7f3e9;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #4a5b6e;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pagination button:hover:not(:disabled) {
+            background: #e9c46a;
+            color: #2d3e50;
+            transform: translateY(-2px);
+        }
+        .pagination button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .page-info {
+            font-size: 0.9rem;
+            color: #4a5b6e;
+            font-weight: 500;
+            background: #fef9e6;
+            padding: 5px 15px;
+            border-radius: 40px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 550px;
+            border-radius: 32px;
+            padding: 22px 24px;
+            animation: fadeInUp 0.25s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+        .modal-content h3 {
+            font-size: 1.4rem;
+            margin-bottom: 18px;
+            color: #b87c2e;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #3e4a5b;
+            font-size: 0.85rem;
+        }
+        .form-group label .optional {
+            font-weight: normal;
+            font-size: 0.7rem;
+            color: #888;
+        }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ddd5c2;
+            border-radius: 24px;
+            font-size: 0.9rem;
+            background: #fefcf8;
+        }
+        .form-group select {
+            cursor: pointer;
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+        .close-modal { background: #adb5bd; }
+        .status-card {
+            background: linear-gradient(120deg, #fef3e2, #fff6e8);
+            border-radius: 24px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #f7e5c2;
+        }
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            text-align: center;
+        }
+        .status-item {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            padding: 10px 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .status-item .label {
+            font-size: 0.7rem;
+            color: #b68b40;
+        }
+        .status-item .amount {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #2d3748;
+            margin-top: 5px;
+        }
+        .transaction-list {
+            max-height: 350px;
+            overflow-y: auto;
+            margin: 12px 0;
+        }
+        .transaction-item {
+            background: #f9f5ea;
+            padding: 12px;
+            border-radius: 18px;
+            margin-bottom: 10px;
+            border-right: 4px solid #d4af37;
+            position: relative;
+        }
+        .transaction-date {
+            font-weight: 700;
+            color: #a96f2c;
+            margin-bottom: 5px;
+            font-size: 0.75rem;
+        }
+        .transaction-type {
+            display: inline-block;
+            background: #e9ecef;
+            padding: 2px 10px;
+            border-radius: 25px;
+            font-size: 0.65rem;
+            margin-bottom: 5px;
+        }
+        .delete-transaction {
+            position: absolute;
+            top: 8px;
+            left: 12px;
+            color: #e76f51;
+            cursor: pointer;
+            font-size: 0.9rem;
+            opacity: 0.6;
+            transition: 0.2s;
+        }
+        .delete-transaction:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+        .inline-form {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed #eedfa0;
+        }
+        .small-input {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .small-input input {
+            flex: 2;
+            padding: 10px;
+            border-radius: 35px;
+            border: 1px solid #ddd;
+            font-size: 0.9rem;
+        }
+        @media (max-width: 768px) {
+            body { padding: 20px 12px; }
+            .stat-value { font-size: 1.1rem; }
+            .customers-table th, .customers-table td { font-size: 0.8rem; padding: 8px 5px; }
+            .pagination button { padding: 5px 12px; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1><i class="fas fa-utensils"></i> رستوران احمدی</h1>
+        <p>مدیریت آنلاین حساب و سفارشات</p>
+    </div>
+    <div class="action-buttons">
+        <button id="openCustomerModalBtn" class="btn btn-primary"><i class="fas fa-user-plus"></i> ثبت مشتری جدید</button>
+        <button id="showRegisteredCustomersBtn" class="btn btn-secondary"><i class="fas fa-users"></i> لیست مشتریان</button>
+    </div>
+
+    <div class="search-bar">
+        <i class="fas fa-search"></i>
+        <input type="text" id="searchInput" placeholder="جستجو در نام، غذا، مبلغ ...">
+        <i class="fas fa-filter"></i>
+    </div>
+
+    <div class="summary-cards">
+        <div class="summary-title"><i class="fas fa-chart-line"></i> خلاصه حساب‌ها</div>
+        <div class="stats-grid" id="statsContainer">
+            <div class="stat-item"><div class="stat-label">در حال بارگیری...</div><div class="stat-value">-</div></div>
+        </div>
+    </div>
+
+    <div class="customers-section" id="customersTableContainer">
+        <div class="section-header">
+            <h3><i class="fas fa-list-ul"></i> لیست مشتریان</h3>
+        </div>
+        <div class="table-wrapper">
+            <table class="customers-table">
+                <thead>
+                    <tr><th>نام مشتری و تاریخ</th><th>نوع غذا</th><th>شرح غذا</th><th>تعداد</th><th>قیمت کل</th><th>رسید</th><th>باقی</th><th>عملیات</th></tr>
+                </thead>
+                <tbody id="customersTbody">
+                    <tr><td colspan="8" class="loading"><i class="fas fa-spinner fa-spin"></i> در حال بارگیری داده‌ها...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="pagination" id="paginationContainer">
+            <button id="prevPageBtn" disabled><i class="fas fa-chevron-right"></i> قبلی</button>
+            <span class="page-info" id="pageInfo">صفحه 1 از 1</span>
+            <button id="nextPageBtn" disabled>بعدی <i class="fas fa-chevron-left"></i></button>
+        </div>
+    </div>
+</div>
+
+<!-- مودال ثبت/ویرایش مشتری -->
+<div id="customerModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle"><i class="fas fa-user-check"></i> ثبت مشتری جدید</h3>
+        <form id="customerForm">
+            <input type="hidden" id="editId" value="">
+            <div class="form-group"><label>تاریخ ثبت</label><input type="date" id="orderDate" required></div>
+            <div class="form-group"><label>نام مشتری <span class="optional">(اختیاری)</span></label><input type="text" id="customerName" placeholder="مثال: علی احمدی"></div>
+            <div class="form-group">
+                <label>نوع غذا *</label>
+                <select id="foodType" required>
+                    <option value="" disabled selected>انتخاب کنید</option>
+                    <option value="قابلی">قابلی</option>
+                    <option value="لوبیا">لوبیا</option>
+                    <option value="چپس">چپس</option>
+                    <option value="کباب گوشت">کباب گوشت</option>
+                    <option value="کباب کوبیده">کباب کوبیده</option>
+                    <option value="کباب مرغ">کباب مرغ</option>
+                    <option value="کباب جگر">کباب جگر</option>
+                    <option value="تخم مرغ">تخم مرغ</option>
+                    <option value="نان اضافی">نان اضافی</option>
+                    <option value="شوربا">شوربا</option>
+                    <option value="ماکرانی">ماکرانی</option>
+                </select>
+            </div>
+            <div class="form-group"><label>شرح غذا</label><textarea id="foodDesc" rows="2" placeholder="توضیحات اضافی..."></textarea></div>
+            <div class="form-group"><label>تعداد *</label><input type="number" id="quantity" required min="1" value="1"></div>
+            <div class="form-group"><label>قیمت واحد *</label><input type="number" id="pricePerUnit" required min="0" value="0"></div>
+            <div class="form-group"><label>رسید <span class="optional">(اختیاری)</span></label><input type="number" id="paidAmount" min="0" value="0"></div>
+            <div class="modal-buttons">
+                <button type="button" id="closeModalBtn" class="btn close-modal">لغو</button>
+                <button type="submit" class="btn btn-primary">ذخیره سفارش</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="transactionModal" class="modal"><div class="modal-content" style="max-width: 600px;"><h3><i class="fas fa-receipt"></i> جزئیات مالی و تراکنش‌ها</h3><div class="status-card"><div class="status-row"><div class="status-item"><div class="label">کل صورتحساب</div><div class="amount" id="statTotal">0 ؋</div></div><div class="status-item"><div class="label">رسید کل</div><div class="amount" id="statPaid">0 ؋</div></div><div class="status-item"><div class="label">باقی مانده</div><div class="amount" id="statRemaining">0 ؋</div></div></div></div><div style="font-weight: 600; margin: 8px 0 5px 0;"><i class="fas fa-history"></i> تاریخچه تراکنش‌ها</div><div id="transactionList" class="transaction-list"></div><div class="inline-form"><label style="font-weight:600; font-size:0.85rem;"><i class="fas fa-plus-circle"></i> ثبت رسید جدید:</label><div class="small-input"><input type="number" id="newPaymentAmount" placeholder="مبلغ به افغانی" step="100"><button id="addPaymentBtn" class="btn btn-success" style="padding: 8px 18px;">افزودن</button></div></div><div class="modal-buttons"><button id="closeTransactionModalBtn" class="btn close-modal">بستن</button></div></div></div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyAiR5rdrTkmGqjihySUAhDtKNUtvez0GAA",
+        authDomain: "excel-online-c48ec.firebaseapp.com",
+        databaseURL: "https://excel-online-c48ec-default-rtdb.firebaseio.com",
+        projectId: "excel-online-c48ec",
+        storageBucket: "excel-online-c48ec.firebasestorage.app",
+        messagingSenderId: "503736739862",
+        appId: "1:503736739862:web:9f8d3dbaa5e139b9876d37",
+        measurementId: "G-WW4RPGXFL3"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const customersRef = database.ref('restaurant_customers');
+
+    let allCustomers = [];
+    let currentTransactionCustomer = null;
+    let searchQuery = "";
+    let currentPage = 1;
+    const itemsPerPage = 10;
+
+    function getTodayDate() {
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function formatDateForDisplay(dateStr) {
+        if (!dateStr) return "";
+        const parts = dateStr.split('-');
+        if (parts.length === 3) {
+            return `${parts[0]}/${parts[1]}/${parts[2]}`;
+        }
+        return dateStr;
+    }
+
+    function getPersianSimpleDateWithPeriod() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = now.getHours();
+        const period = hours < 12 ? "صبح" : "بعدازظهر";
+        return `${year}/${month}/${day} - ${period}`;
+    }
+
+    // محاسبه مجدد رسید کل از روی تراکنش‌های پرداخت
+    function recalculatePaidFromTransactions(customer) {
+        let totalPaid = 0;
+        if (customer.transactions) {
+            customer.transactions.forEach(tr => {
+                if (tr.type === "پرداخت") {
+                    totalPaid += tr.amount;
+                }
+            });
+        }
+        return totalPaid;
+    }
+
+    // به‌روزرسانی کامل مشتری (رسید و باقی‌مانده)
+    function updateCustomerTotals(customer) {
+        const totalPrice = customer.quantity * customer.pricePerUnit;
+        customer.paid = recalculatePaidFromTransactions(customer);
+        customer.remaining = totalPrice - customer.paid;
+        if (customer.remaining < 0) customer.remaining = 0;
+        return totalPrice;
+    }
+
+    function loadDataFromFirebase() {
+        customersRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                allCustomers = Object.entries(data).map(([key, value]) => {
+                    return {
+                        firebaseKey: key,
+                        ...value,
+                        transactions: value.transactions || []
+                    };
+                });
+                allCustomers.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            } else {
+                allCustomers = [];
+            }
+            currentPage = 1;
+            renderAll();
+        }, (error) => {
+            console.error("Firebase error:", error);
+            document.getElementById("customersTbody").innerHTML = '<tr><td colspan="8" class="loading" style="color:#e76f51;"><i class="fas fa-exclamation-triangle"></i> خطا در اتصال به پایگاه داده</td></tr>';
+        });
+    }
+
+    function saveCustomerToFirebase(customerData, firebaseKey = null) {
+        if (firebaseKey) {
+            return customersRef.child(firebaseKey).update(customerData);
+        } else {
+            return customersRef.push(customerData);
+        }
+    }
+
+    function deleteCustomerFromFirebase(firebaseKey) {
+        return customersRef.child(firebaseKey).remove();
+    }
+
+    function addTransaction(customer, type, amount, description) {
+        if (!customer.transactions) customer.transactions = [];
+        const newDate = getPersianSimpleDateWithPeriod();
+        customer.transactions.unshift({
+            date: newDate,
+            type: type,
+            amount: amount,
+            desc: description
+        });
+        if (customer.transactions.length > 60) customer.transactions.pop();
+    }
+
+    // حذف تراکنش و به‌روزرسانی کامل
+    function deleteTransaction(firebaseKey, transactionIndex) {
+        const customer = allCustomers.find(c => c.firebaseKey === firebaseKey);
+        if (customer && customer.transactions[transactionIndex]) {
+            const deletedTransaction = customer.transactions[transactionIndex];
+            customer.transactions.splice(transactionIndex, 1);
+            
+            // محاسبه مجدد رسید کل از تراکنش‌های باقی‌مانده
+            const newPaid = recalculatePaidFromTransactions(customer);
+            const totalPrice = customer.quantity * customer.pricePerUnit;
+            const newRemaining = totalPrice - newPaid;
+            
+            customer.paid = newPaid;
+            customer.remaining = newRemaining < 0 ? 0 : newRemaining;
+            
+            const updateData = {
+                paid: customer.paid,
+                remaining: customer.remaining,
+                transactions: customer.transactions
+            };
+            
+            customersRef.child(firebaseKey).update(updateData);
+            
+            // به‌روزرسانی مودال باز اگر برای همین مشتری است
+            if (currentTransactionCustomer && currentTransactionCustomer.firebaseKey === firebaseKey) {
+                currentTransactionCustomer = customer;
+                updateTransactionModalUI(customer);
+            }
+            
+            // به‌روزرسانی کل جدول
+            renderAll();
+        }
+    }
+
+    function saveCustomerHandler(event) {
+        event.preventDefault();
+        const editKey = document.getElementById("editId").value;
+        const orderDate = document.getElementById("orderDate").value;
+        const name = document.getElementById("customerName").value.trim();
+        const foodType = document.getElementById("foodType").value;
+        const description = document.getElementById("foodDesc").value.trim();
+        const quantity = parseInt(document.getElementById("quantity").value);
+        const pricePerUnit = parseInt(document.getElementById("pricePerUnit").value);
+        let paid = parseInt(document.getElementById("paidAmount").value) || 0;
+        
+        if (!foodType || isNaN(quantity) || quantity < 1 || isNaN(pricePerUnit) || pricePerUnit < 0) {
+            alert("لطفا فیلدهای ضروری (نوع غذا، تعداد، قیمت واحد) را کامل وارد کنید.");
+            return;
+        }
+        const totalPrice = quantity * pricePerUnit;
+        if (paid > totalPrice) paid = totalPrice;
+        
+        const nowTimestamp = Date.now();
+        
+        if (editKey) {
+            const existingCustomer = allCustomers.find(c => c.firebaseKey === editKey);
+            if (existingCustomer) {
+                const updatedCustomer = {
+                    orderDate: orderDate || getTodayDate(),
+                    name: name || null,
+                    foodType, description, quantity, pricePerUnit,
+                    timestamp: existingCustomer.timestamp,
+                    transactions: existingCustomer.transactions
+                };
+                // محاسبه مجدد رسید از تراکنش‌ها
+                const newPaid = recalculatePaidFromTransactions(updatedCustomer);
+                updatedCustomer.paid = newPaid;
+                updatedCustomer.remaining = totalPrice - newPaid;
+                if (updatedCustomer.remaining < 0) updatedCustomer.remaining = 0;
+                
+                addTransaction(updatedCustomer, "ویرایش سفارش", totalPrice - (existingCustomer.quantity * existingCustomer.pricePerUnit), `ویرایش سفارش: ${foodType} x${quantity}`);
+                saveCustomerToFirebase(updatedCustomer, editKey);
+            }
+        } else {
+            const newCustomer = {
+                orderDate: orderDate || getTodayDate(),
+                name: name || null,
+                foodType, description, quantity, pricePerUnit,
+                timestamp: nowTimestamp,
+                transactions: []
+            };
+            addTransaction(newCustomer, "سفارش", totalPrice, `ثبت سفارش جدید: ${foodType} x${quantity} = ${totalPrice} افغانی`);
+            if (paid > 0) {
+                addTransaction(newCustomer, "پرداخت", paid, `پرداخت اولیه ${paid} افغانی`);
+            }
+            // محاسبه رسید از تراکنش‌ها
+            newCustomer.paid = recalculatePaidFromTransactions(newCustomer);
+            newCustomer.remaining = totalPrice - newCustomer.paid;
+            if (newCustomer.remaining < 0) newCustomer.remaining = 0;
+            saveCustomerToFirebase(newCustomer);
+        }
+        closeModal();
+        document.getElementById("customerForm").reset();
+        document.getElementById("editId").value = "";
+        document.getElementById("foodType").value = "";
+        document.getElementById("orderDate").value = getTodayDate();
+    }
+
+    function editCustomer(firebaseKey) {
+        const customer = allCustomers.find(c => c.firebaseKey === firebaseKey);
+        if (customer) {
+            document.getElementById("modalTitle").innerHTML = '<i class="fas fa-edit"></i> ویرایش سفارش';
+            document.getElementById("editId").value = firebaseKey;
+            document.getElementById("orderDate").value = customer.orderDate || getTodayDate();
+            document.getElementById("customerName").value = customer.name || "";
+            document.getElementById("foodType").value = customer.foodType;
+            document.getElementById("foodDesc").value = customer.description || "";
+            document.getElementById("quantity").value = customer.quantity;
+            document.getElementById("pricePerUnit").value = customer.pricePerUnit;
+            document.getElementById("paidAmount").value = 0;
+            document.getElementById("customerModal").style.display = "flex";
+        }
+    }
+
+    function deleteCustomer(firebaseKey, name) {
+        const displayName = name && name !== "null" ? name : "مشتری بدون نام";
+        if (confirm(`آیا از حذف "${displayName}" و تمام تراکنش‌ها مطمئنید؟`)) {
+            deleteCustomerFromFirebase(firebaseKey);
+            if (currentTransactionCustomer && currentTransactionCustomer.firebaseKey === firebaseKey) {
+                closeTransactionModal();
+            }
+        }
+    }
+
+    function addNewPayment(firebaseKey, paymentAmount) {
+        const customer = allCustomers.find(c => c.firebaseKey === firebaseKey);
+        if (!customer) return false;
+        let amount = parseFloat(paymentAmount);
+        if (isNaN(amount) || amount <= 0) {
+            alert("لطفاً مبلغ معتبر وارد کنید.");
+            return false;
+        }
+        
+        addTransaction(customer, "پرداخت", amount, `رسید جدید: ${amount.toLocaleString()} افغانی`);
+        
+        // محاسبه مجدد رسید از تراکنش‌ها
+        const newPaid = recalculatePaidFromTransactions(customer);
+        const totalPrice = customer.quantity * customer.pricePerUnit;
+        const newRemaining = totalPrice - newPaid;
+        
+        customer.paid = newPaid;
+        customer.remaining = newRemaining < 0 ? 0 : newRemaining;
+        
+        const updateData = {
+            paid: customer.paid,
+            remaining: customer.remaining,
+            transactions: customer.transactions
+        };
+        customersRef.child(firebaseKey).update(updateData);
+        
+        if (currentTransactionCustomer && currentTransactionCustomer.firebaseKey === firebaseKey) {
+            currentTransactionCustomer = customer;
+            updateTransactionModalUI(customer);
+        }
+        
+        renderAll();
+        return true;
+    }
+
+    function showTransactions(firebaseKey) {
+        const customer = allCustomers.find(c => c.firebaseKey === firebaseKey);
+        if (customer) {
+            currentTransactionCustomer = customer;
+            updateTransactionModalUI(customer);
+            document.getElementById("transactionModal").style.display = "flex";
+            document.getElementById("newPaymentAmount").value = "";
+        }
+    }
+
+    function updateTransactionModalUI(customer) {
+        const total = customer.quantity * customer.pricePerUnit;
+        const paid = customer.paid;
+        const remaining = total - paid;
+        document.getElementById("statTotal").innerHTML = total.toLocaleString() + " ؋";
+        document.getElementById("statPaid").innerHTML = paid.toLocaleString() + " ؋";
+        document.getElementById("statRemaining").innerHTML = remaining.toLocaleString() + " ؋";
+        
+        const container = document.getElementById("transactionList");
+        container.innerHTML = "";
+        if (!customer.transactions || customer.transactions.length === 0) {
+            container.innerHTML = "<div style='text-align:center;padding:20px'>تراکنشی وجود ندارد</div>";
+        } else {
+            customer.transactions.forEach((tr, idx) => {
+                const div = document.createElement("div");
+                div.className = "transaction-item";
+                div.innerHTML = `
+                    <div class="transaction-date"><i class="far fa-calendar-alt"></i> ${tr.date}</div>
+                    <div><span class="transaction-type">${tr.type}</span></div>
+                    <div style="font-weight:500; margin:4px 0;">مبلغ: ${tr.amount.toLocaleString()} ؋</div>
+                    <div style="font-size:0.7rem; color:#6c757d;">${tr.desc}</div>
+                    <i class="fas fa-trash-alt delete-transaction" title="حذف تراکنش" onclick="event.stopPropagation(); window.deleteTransaction('${customer.firebaseKey}', ${idx})"></i>
+                `;
+                container.appendChild(div);
+            });
+        }
+    }
+
+    function filterCustomers() {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return allCustomers;
+        return allCustomers.filter(c => 
+            (c.name && c.name.toLowerCase().includes(q)) ||
+            c.foodType.toLowerCase().includes(q) ||
+            (c.description && c.description.toLowerCase().includes(q)) ||
+            c.quantity.toString().includes(q) ||
+            (c.quantity * c.pricePerUnit).toString().includes(q) ||
+            c.paid.toString().includes(q) ||
+            c.remaining.toString().includes(q)
+        );
+    }
+
+    function getPaginatedCustomers() {
+        const filtered = filterCustomers();
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        return filtered.slice(startIndex, endIndex);
+    }
+
+    function updatePaginationButtons() {
+        const filtered = filterCustomers();
+        const totalPages = Math.ceil(filtered.length / itemsPerPage);
+        const prevBtn = document.getElementById("prevPageBtn");
+        const nextBtn = document.getElementById("nextPageBtn");
+        const pageInfo = document.getElementById("pageInfo");
+        
+        prevBtn.disabled = currentPage <= 1;
+        nextBtn.disabled = currentPage >= totalPages || totalPages === 0;
+        
+        if (totalPages === 0) {
+            pageInfo.innerHTML = `صفحه 0 از 0`;
+        } else {
+            pageInfo.innerHTML = `صفحه ${currentPage} از ${totalPages}`;
+        }
+    }
+
+    function goToPrevPage() {
+        if (currentPage > 1) {
+            currentPage--;
+            renderCustomersTable();
+            updatePaginationButtons();
+        }
+    }
+
+    function goToNextPage() {
+        const filtered = filterCustomers();
+        const totalPages = Math.ceil(filtered.length / itemsPerPage);
+        if (currentPage < totalPages) {
+            currentPage++;
+            renderCustomersTable();
+            updatePaginationButtons();
+        }
+    }
+
+    function renderStats() {
+        const filtered = filterCustomers();
+        let totalPaid = 0, totalRemaining = 0;
+        filtered.forEach(c => { totalPaid += c.paid; totalRemaining += c.remaining; });
+        const totalBills = totalPaid + totalRemaining;
+        document.getElementById("statsContainer").innerHTML = `
+            <div class="stat-item"><div class="stat-label">مجموع رسیدها</div><div class="stat-value">${totalPaid.toLocaleString()} ؋</div></div>
+            <div class="stat-item"><div class="stat-label">کل باقی</div><div class="stat-value">${totalRemaining.toLocaleString()} ؋</div></div>
+            <div class="stat-item"><div class="stat-label">مجموع صورتحساب</div><div class="stat-value">${totalBills.toLocaleString()} ؋</div></div>
+            <div class="stat-item"><div class="stat-label">مشتریان نمایش</div><div class="stat-value">${filtered.length}</div></div>
+        `;
+    }
+
+    function renderCustomersTable() {
+        const paginatedCustomers = getPaginatedCustomers();
+        const tbody = document.getElementById("customersTbody");
+        if (paginatedCustomers.length === 0) {
+            tbody.innerHTML = "<td><td colspan='8' style='text-align:center;padding:40px'>مشتری‌ای یافت نشد</td></tr>";
+            return;
+        }
+        let html = "";
+        paginatedCustomers.forEach(c => {
+            const totalPrice = c.quantity * c.pricePerUnit;
+            const displayName = (c.name && c.name.trim() !== "") ? escapeHtml(c.name) : "---";
+            const displayDate = c.orderDate ? formatDateForDisplay(c.orderDate) : "";
+            html += `<tr class="customer-row" data-key="${c.firebaseKey}">
+                        <td>
+                            <div class="customer-name-cell">
+                                <span>${displayName}</span>
+                                <span class="customer-date">${displayDate}</span>
+                            </div>
+                        </td>
+                        <td>${escapeHtml(c.foodType)}</td>
+                        <td>${escapeHtml(c.description) || '---'}</td>
+                        <td>${c.quantity}</td>
+                        <td>${totalPrice.toLocaleString()}</td>
+                        <td>${c.paid.toLocaleString()}</td>
+                        <td><span class="${c.remaining > 0 ? 'badge-active' : ''}">${c.remaining.toLocaleString()}</span></td>
+                        <td class="action-icons">
+                            <i class="fas fa-edit" title="ویرایش" onclick="event.stopPropagation(); editCustomer('${c.firebaseKey}')"></i>
+                            <i class="fas fa-trash-alt" title="حذف" onclick="event.stopPropagation(); deleteCustomer('${c.firebaseKey}', '${escapeHtml(c.name)}')"></i>
+                        </td>
+                    <tr>`;
+        });
+        tbody.innerHTML = html;
+        
+        document.querySelectorAll(".customer-row").forEach(row => {
+            row.addEventListener("click", (e) => {
+                if (e.target.tagName === 'I') return;
+                const key = row.getAttribute("data-key");
+                if (key) showTransactions(key);
+            });
+        });
+    }
+
+    function escapeHtml(str) { 
+        if (!str) return ""; 
+        return str.replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'); 
+    }
+    
+    function renderAll() { 
+        renderStats(); 
+        renderCustomersTable();
+        updatePaginationButtons();
+    }
+
+    function handleSearch() {
+        currentPage = 1;
+        renderAll();
+    }
+
+    function openCustomerModal(reset = true) {
+        if (reset) {
+            document.getElementById("customerForm").reset();
+            document.getElementById("editId").value = "";
+            document.getElementById("modalTitle").innerHTML = '<i class="fas fa-user-plus"></i> ثبت مشتری جدید';
+            document.getElementById("paidAmount").value = 0;
+            document.getElementById("quantity").value = 1;
+            document.getElementById("foodType").value = "";
+            document.getElementById("orderDate").value = getTodayDate();
+        }
+        document.getElementById("customerModal").style.display = "flex";
+    }
+    
+    function closeModal() { document.getElementById("customerModal").style.display = "none"; }
+    function closeTransactionModal() { 
+        document.getElementById("transactionModal").style.display = "none"; 
+        currentTransactionCustomer = null; 
+    }
+    function scrollToCustomers() { 
+        document.getElementById("customersTableContainer").scrollIntoView({ behavior: 'smooth' }); 
+    }
+
+    window.deleteTransaction = deleteTransaction;
+
+    window.onload = () => {
+        loadDataFromFirebase();
+        document.getElementById("orderDate").value = getTodayDate();
+        
+        document.getElementById("openCustomerModalBtn").addEventListener("click", () => openCustomerModal(true));
+        document.getElementById("showRegisteredCustomersBtn").addEventListener("click", scrollToCustomers);
+        document.getElementById("closeModalBtn").addEventListener("click", closeModal);
+        document.getElementById("closeTransactionModalBtn").addEventListener("click", closeTransactionModal);
+        document.getElementById("customerForm").addEventListener("submit", saveCustomerHandler);
+        document.getElementById("prevPageBtn").addEventListener("click", goToPrevPage);
+        document.getElementById("nextPageBtn").addEventListener("click", goToNextPage);
+        
+        document.getElementById("addPaymentBtn").addEventListener("click", () => {
+            if (!currentTransactionCustomer) { alert("مشتری انتخاب نشده"); return; }
+            const amount = parseFloat(document.getElementById("newPaymentAmount").value);
+            if (isNaN(amount) || amount <= 0) { alert("مبلغ معتبر وارد کنید"); return; }
+            addNewPayment(currentTransactionCustomer.firebaseKey, amount);
+            document.getElementById("newPaymentAmount").value = "";
+        });
+        
+        const searchInput = document.getElementById("searchInput");
+        searchInput.addEventListener("input", (e) => { 
+            searchQuery = e.target.value; 
+            handleSearch();
+        });
+        
+        window.addEventListener("click", (e) => { 
+            if (e.target.classList.contains("modal")) e.target.style.display = "none"; 
+        });
+    };
+</script>
+</body>
+</html>
